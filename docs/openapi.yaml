@@ -1,0 +1,194 @@
+openapi: 3.0.3
+info:
+  title: Yoga CRM Agent API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+paths:
+  /api/agent/schedule:
+    get:
+      summary: List sessions in range
+      parameters:
+        - in: query
+          name: from
+          schema: { type: string, format: date-time }
+        - in: query
+          name: to
+          schema: { type: string, format: date-time }
+      responses:
+        '200': { description: Sessions list }
+  /api/agent/sessions/{id}:
+    get:
+      summary: Get session detail
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Session }
+  /api/agent/clients:
+    get:
+      summary: Search clients
+      parameters:
+        - in: query
+          name: phone
+          schema: { type: string }
+        - in: query
+          name: name
+          schema: { type: string }
+      responses:
+        '200': { description: Clients }
+    post:
+      summary: Create or find by phone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                phone: { type: string }
+                email: { type: string }
+      responses:
+        '201': { description: Client }
+  /api/agent/bookings:
+    post:
+      summary: Book client into session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clientId: { type: string }
+                sessionId: { type: string }
+      responses:
+        '200': { description: Booking result }
+  /api/agent/bookings/{id}/cancel:
+    post:
+      summary: Cancel booking
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Cancelled }
+  /api/agent/attendance/mark:
+    post:
+      summary: Mark attendance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clientId: { type: string }
+                sessionId: { type: string }
+      responses:
+        '200': { description: Attendance updated }
+  /api/agent/leads:
+    post:
+      summary: Create lead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                phone: { type: string }
+                source: { type: string }
+      responses:
+        '201': { description: Lead created }
+  /api/agent/leads/{id}/move-stage:
+    post:
+      summary: Move lead stage
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                statusStage: { type: string }
+      responses:
+        '200': { description: Lead updated }
+  /api/agent/payments:
+    post:
+      summary: Record payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clientId: { type: string }
+                amount: { type: number }
+                currency: { type: string }
+                method: { type: string }
+                status: { type: string }
+      responses:
+        '201': { description: Payment }
+  /api/agent/analytics/summary:
+    get:
+      summary: Analytics summary
+      parameters:
+        - in: query
+          name: from
+          schema: { type: string, format: date-time }
+        - in: query
+          name: to
+          schema: { type: string, format: date-time }
+      responses:
+        '200': { description: Summary }
+  /api/agent/conversations/log:
+    post:
+      summary: Log conversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clientId: { type: string }
+                channel: { type: string }
+                direction: { type: string }
+                message: { type: string }
+                ts: { type: string, format: date-time }
+      responses:
+        '201': { description: Logged }
+  /api/agent/command:
+    post:
+      summary: Execute agent command
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                command: { type: string }
+                args: { type: object }
+      responses:
+        '200': { description: Command result }
+components:
+  securitySchemes:
+    AgentApiKey:
+      type: apiKey
+      in: header
+      name: agent_api_key
+security:
+  - AgentApiKey: []
