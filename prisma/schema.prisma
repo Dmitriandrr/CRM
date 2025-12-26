@@ -1,0 +1,235 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String
+  passwordHash  String
+  role          Role     @default(COACH)
+  createdAt     DateTime @default(now())
+  coachProfile  CoachProfile?
+  tasks         Task[]
+  leads         Lead[]   @relation("LeadOwner")
+  auditLogs     AuditLog[]
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  COACH
+}
+
+model CoachProfile {
+  id        String @id @default(cuid())
+  user      User   @relation(fields: [userId], references: [id])
+  userId    String @unique
+  bio       String?
+  specialties String[]
+  sessions  Session[]
+}
+
+model Lead {
+  id           String   @id @default(cuid())
+  createdAt    DateTime @default(now()) @index
+  source       String
+  name         String
+  phone        String
+  instagramHandle String?
+  whatsapp     String?
+  statusStage  String
+  owner        User?    @relation("LeadOwner", fields: [ownerUserId], references: [id])
+  ownerUserId  String?
+  tags         Tag[]    @relation("LeadTags")
+  notes        String?
+  tasks        Task[]
+  linkedClient Client?
+}
+
+model Task {
+  id             String   @id @default(cuid())
+  dueAt          DateTime
+  type           String
+  note           String
+  assignedUser   User?    @relation(fields: [assignedUserId], references: [id])
+  assignedUserId String?
+  status         String   @default("pending")
+  lead           Lead?    @relation(fields: [leadId], references: [id])
+  leadId         String?
+  client         Client?  @relation(fields: [clientId], references: [id])
+  clientId       String?
+}
+
+model Client {
+  id           String   @id @default(cuid())
+  name         String
+  phone        String   @unique
+  email        String?
+  tags         Tag[]    @relation("ClientTags")
+  source       String?
+  createdAt    DateTime @default(now())
+  notes        String?
+  healthNotes  String?
+  lead         Lead?    @relation(fields: [leadId], references: [id])
+  leadId       String?
+  bookings     Booking[]
+  memberships  Membership[]
+  payments     Payment[]
+  conversations ConversationLog[]
+  tasks        Task[]
+}
+
+model ClassType {
+  id              String   @id @default(cuid())
+  name            String
+  durationMinutes Int
+  level           String
+  defaultCapacity Int
+  sessions        Session[]
+}
+
+model Session {
+  id             String   @id @default(cuid())
+  startAt        DateTime @index
+  endAt          DateTime
+  coach          User?    @relation(fields: [coachId], references: [id])
+  coachId        String?
+  classType      ClassType @relation(fields: [classTypeId], references: [id])
+  classTypeId    String
+  capacityOverride Int?
+  locationRoom   String?
+  cancelDeadlineHours Int @default(6)
+  bookings       Booking[]
+  waitlist       WaitlistEntry[]
+  attendance     Attendance[]
+}
+
+model Booking {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  client     Client   @relation(fields: [clientId], references: [id])
+  clientId   String
+  session    Session  @relation(fields: [sessionId], references: [id])
+  sessionId  String
+  status     String   @default("booked")
+  paymentStatus String @default("unpaid")
+  notes      String?
+  waitlistPosition Int?
+  cancellationReason String?
+  cancellationTime DateTime?
+  attendance Attendance?
+  @@unique([clientId, sessionId])
+}
+
+model WaitlistEntry {
+  id         String   @id @default(cuid())
+  position   Int
+  client     Client   @relation(fields: [clientId], references: [id])
+  clientId   String
+  session    Session  @relation(fields: [sessionId], references: [id])
+  sessionId  String
+  createdAt  DateTime @default(now())
+}
+
+model Attendance {
+  id         String   @id @default(cuid())
+  session    Session  @relation(fields: [sessionId], references: [id])
+  sessionId  String
+  client     Client   @relation(fields: [clientId], references: [id])
+  clientId   String
+  status     String   @default("present")
+  markedAt   DateTime @default(now())
+  membership Membership?
+}
+
+model MembershipType {
+  id        String   @id @default(cuid())
+  name      String
+  kind      String   // single, pack, unlimited, trial
+  classCount Int?
+  durationDays Int?
+  price     Float
+}
+
+model Membership {
+  id         String   @id @default(cuid())
+  client     Client   @relation(fields: [clientId], references: [id])
+  clientId   String
+  type       MembershipType @relation(fields: [typeId], references: [id])
+  typeId     String
+  startAt    DateTime
+  endAt      DateTime?
+  remainingClasses Int?
+  freezeDaysRemaining Int? @default(0)
+  status     String   @default("active")
+}
+
+model Payment {
+  id         String   @id @default(cuid())
+  client     Client   @relation(fields: [clientId], references: [id])
+  clientId   String
+  amount     Float
+  currency   String @default("USD")
+  method     String
+  status     String
+  reference  String?
+  createdAt  DateTime @default(now()) @index
+}
+
+model ConversationLog {
+  id         String   @id @default(cuid())
+  client     Client   @relation(fields: [clientId], references: [id])
+  clientId   String
+  channel    String
+  direction  String
+  message    String
+  occurredAt DateTime @default(now())
+  leadId     String?
+}
+
+model Tag {
+  id    String  @id @default(cuid())
+  name  String  @unique
+  leads Lead[]  @relation("LeadTags")
+  clients Client[] @relation("ClientTags")
+}
+
+model Source {
+  id    String  @id @default(cuid())
+  name  String  @unique
+}
+
+model AgentApiKey {
+  id        String   @id @default(cuid())
+  name      String
+  key       String   @unique
+  scopes    String[]
+  createdAt DateTime @default(now())
+  revoked   Boolean  @default(false)
+}
+
+model WebhookConfig {
+  id        String   @id @default(cuid())
+  url       String
+  secret    String
+  createdAt DateTime @default(now())
+  enabled   Boolean  @default(true)
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  user       User?    @relation(fields: [userId], references: [id])
+  userId     String?
+  action     String
+  entityType String
+  entityId   String
+  before     Json?
+  after      Json?
+}
